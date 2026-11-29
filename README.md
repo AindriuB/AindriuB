@@ -29,8 +29,6 @@ without a human approving every step.
 - **[rig-hq](https://github.com/AindriuB/rig-hq)** is the team view. A relay
   forwards each developer's rig events to a REST API backed by Postgres, which
   serves tasks, an org feed and a live event stream, with token or OIDC auth.
-- **[rig-site](https://aindriub.github.io/rig-site/)** holds the website and
-  versioned docs, rebuilt automatically when rig publishes a release.
 
 My own agent workflow kits for Claude Code and Kiro sit on top: they install
 rig, and their plan, fan-out, review and record phases call it for every push,
