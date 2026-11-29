@@ -1,80 +1,80 @@
 # Andrew Bannister
 
-Software architect and technical lead focused on distributed systems, financial platforms and privacy-preserving AI infrastructure.
+Software architect and technical lead. I design distributed systems for payments and financial platforms, and lately I build the tooling that lets AI agents do real work with no more access than the job needs.
 
-I work primarily with Java, Spring Boot, Kafka and distributed data technologies, with a background in payment systems, financial processing and large-scale enterprise platforms.
+Day to day that means Java, Spring Boot and Kafka. On here it also means Go, Rust and TypeScript.
 
 ## Current work
 
-### rig and its ecosystem
-A small toolset for running branch-per-task development with AI coding agents,
-where the agents do the work many times a day and the guard rails have to hold
-without a human approving every step.
+### rig: lifecycle management for agent swarms
+Agents should spend their tokens on your product. Put a swarm of them on one and a lot of that budget goes on admin: working out what to pick up next, re-reading tickets, keeping Jira in step, tying commits to PRs to issues, cutting worktrees and merging them back. rig takes that work off them and does it deterministically, without spending a model token on it.
 
-- **[rig](https://github.com/AindriuB/rig)** is the core: a Go CLI for the
-  mechanical parts of the loop. It pushes task branches (and only task
-  branches: never the default branch, a tag or a force push), opens and reads
-  pull requests, waits for CI and prints where the work stands, with the same
-  commands over GitHub and GitLab. Tasks, findings and notes live in the
-  repository's git directory, outside any branch, and a workflow file you write
-  decides which moves a task may make. It syncs tasks with Jira and GitHub or
-  GitLab issues, and ships signed releases with a verified `rig update`.
-- **[rig-crew](https://github.com/AindriuB/rig-crew)** installs agent roles
-  (developer, tester, with product owner and scrum master to come) into a
-  coding harness such as Claude Code: the agents, skills, rules and the rig
-  permissions each role runs with.
-- **[rig-eventlog](https://github.com/AindriuB/rig-eventlog)** is the shared
-  Go module behind rig's event log: every task change is an event, and folding
-  the events gives the task's state. rig and rig-hq both build on it.
-- **[rig-hq](https://github.com/AindriuB/rig-hq)** is the team view. A relay
-  forwards each developer's rig events to a REST API backed by Postgres, which
-  serves tasks, an org feed and a live event stream, with token or OIDC auth.
+Underneath is a task lifecycle you define. A workflow file sets the states a task moves through and the gate on each move, and rig enforces it for every agent, whether you run one or a hundred. `rig next` tells an agent what to work on, `rig context` hands it a brief trimmed to a token budget, and `rig task finish` merges exactly the verified commit and cleans up the worktree.
 
-My own agent workflow kits for Claude Code and Kiro sit on top: they install
-rig, and their plan, fan-out, review and record phases call it for every push,
-PR and CI wait.
+**Do the work.** The plumbing and the guard rails.
+
+- **[rig](https://github.com/AindriuB/rig)** is the CLI every agent calls. It pushes task branches, opens and reads PRs, waits for CI and reports where things stand, with the same commands on GitHub and GitLab. The push is deliberately narrow: a task branch and nothing else, never the default branch, a tag or a force push. That makes it safe to let an agent run it without a permission prompt. Releases are signed, and `rig update` checks the signature before it installs anything.
+- **[rig-crew](https://github.com/AindriuB/rig-crew)** gives each agent a job. Pick a role (developer or tester today, product owner and scrum master next) and it installs the agents, skills, rules and rig permissions that role needs into a harness like Claude Code.
+
+**Keep the record.** Oversight starts with an honest history.
+
+- **[rig-eventlog](https://github.com/AindriuB/rig-eventlog)** records every task change as an event, tagged with the actor that made it and tied to the task's branch, PR and tracker issue. A task's state is whatever its events add up to, so there's no second copy to drift. rig and rig-hq share the one module.
+
+**See across teams.** Agents working inside the organisation you already have.
+
+- **[rig-hq](https://github.com/AindriuB/rig-hq)** pulls every developer's event log into one place. A relay ships the events to a Postgres-backed API that serves tasks, an org-wide feed and a live event stream, scoped to each caller's teams and secured with tokens or your OIDC provider. Tasks stay linked to the Jira or GitHub and GitLab issues your teams already plan in, so leads see agent work in the tools they use rather than in a parallel process.
+
+I run my own Claude Code and Kiro workflow kits on top of rig. They plan, fan out, review and record, and every push, PR and CI wait goes through rig. Agents get a short, structured answer instead of reading raw `git`, `gh` and CI output, and start each task from a `rig context` brief instead of rereading the ticket, the history and the diff. Measured across my own projects, that loop, together with the kits' session handoffs, cut the orchestrating agent's average context by about 40% and total token cost by around a quarter.
 
 **Stack:** Go · Git · GitHub / GitLab · Jira · Postgres · Claude Code
 
 → [Website and docs](https://aindriub.github.io/rig-site/) · [github.com/AindriuB/rig](https://github.com/AindriuB/rig)
 
-### Wisp
-A portable, lightweight HTTP client in the spirit of Postman, Bruno and Insomnia, built to stay small and light on memory. One self-contained binary per platform, with no installer.
+### Wisp: a lightweight HTTP client
+Wisp sits alongside Postman, Bruno and Insomnia, but it's kept small: one binary per platform, no installer, low memory use, and a native GPU-rendered UI built on GPUI, the framework behind the Zed editor.
 
-Collections are folders of plain TOML files that diff and review cleanly in git. It imports curl commands, Postman collections and OpenAPI 3 documents, and supports Basic, Bearer, API key, Digest, AWS SigV4 and OAuth2 auth. It also offers GraphQL bodies, request history with a structural compare of two runs, cookie jars, timing breakdowns and keychain-held secrets. `wisp-cli` runs collections and snapshots from scripts and CI. The native interface is built with GPUI, the framework behind the Zed editor. At 0.5.0, in active development.
+Collections are plain TOML files in a folder, so they diff and review in git like the rest of your code. Bring your existing work with you: Wisp imports curl commands, Postman collections and OpenAPI 3 specs. Then:
+
+- authenticate with Basic, Bearer, API key, Digest, AWS SigV4 or OAuth2 with PKCE
+- send REST or GraphQL, with DNS, TLS and first-byte timings on every response
+- compare two runs of a request field by field, ignoring the values you expect to change
+- keep secrets in the OS keychain and cookies in a per-collection jar
+- run the same collections headless in CI with `wisp-cli`
+
+At 0.5.0, in active development.
 
 **Stack:** Rust · GPUI · Tokio · reqwest · rustls · TOML · macOS / Windows / Linux
 
 → [Website](https://aindriub.github.io/wisp-site/) · [github.com/AindriuB/wisp](https://github.com/AindriuB/wisp)
 
-### Agent Gateway
-An open-source MCP bridge that lets AI assistants work inside Foundry VTT worlds (v13 and v14), with support for Pathfinder 2e and D&D 5e.
+### Agent Gateway: an AI assistant at your Foundry VTT table
+Agent Gateway connects any MCP-capable AI assistant to a Foundry VTT world (v13 and v14, Pathfinder 2e and D&D 5e).
 
-Pairs a Foundry module with a gateway that runs on your own machine, or on a server for remote clients and several players. The agent acts as one real Foundry user within that user's permissions, and the GM approves writes according to a policy. You bring the AI client: it ships no model and holds no model keys. Available through npm, Docker or a Claude Desktop bundle, with optional tool packs. Free and MIT-licensed; at 0.4.0.
+The assistant logs in as an ordinary Foundry user and can't see or touch anything that user couldn't. Every change it makes goes past the GM, under an approval policy you set. You bring your own AI client; nothing ships with a model or asks for model keys. Run it on your laptop, or on a server for a whole group, through npm, Docker or a Claude Desktop bundle. Free and MIT-licensed, at 0.4.0.
 
 **Stack:** TypeScript · Node.js · MCP · Foundry VTT · Docker
 
 → [github.com/AindriuB/agent-gateway](https://github.com/AindriuB/agent-gateway)
 
-### Data Prism
-A fail-closed privacy layer for Java/Spring teams putting LLM agents or MCP clients in front of internal APIs that hold customer data.
+### Data Prism: let agents read customer data without leaking it
+You want an LLM agent to investigate live business data across your internal APIs. Your compliance team does not want customer data going anywhere near a model. Data Prism sits between the two.
 
-It pseudonymises personal data per privacy scope, so the agent sees one consistent synthetic identity per entity across systems, and it refuses any field that has not been classified. It runs as a standalone server or embeds through a Spring Boot starter on Maven Central. It ships mTLS connectors, an OAuth2 resource server, a Hazelcast identity cache and an optional hash-chained audit trail with an offline verifier. Listed on mcpservers.org; at 0.8.0.
+It pseudonymises personal data per privacy scope, so the agent still sees one consistent identity for each customer across every system, just not the real one. It fails closed: any field nobody has classified gets refused. Run it as a standalone server, or drop the Spring Boot starter from Maven Central into an existing service. It comes with mTLS connectors, an OAuth2 resource server, a Hazelcast identity cache and an optional hash-chained audit trail you can verify offline.
+
+At 0.8.0, Apache-2.0, and listed on mcpservers.org.
 
 **Stack:** Java 21 · Spring Boot · MCP · Hazelcast · OAuth2 · Docker
 
 → [Website](https://aindriub.github.io/data-prism/) · [github.com/AindriuB/data-prism](https://github.com/AindriuB/data-prism)
 
-## Areas I work in
+## What I work on
 
-- Distributed systems
+- Distributed and event-driven systems
 - Software and solution architecture
-- Payment and financial systems
-- Event-driven architecture
-- Java / Spring Boot
-- Kafka and messaging
-- API and integration architecture
-- Privacy-preserving AI systems
+- Payments and financial platforms
+- Java, Spring Boot, Kafka and messaging
+- API and integration design
+- Privacy-preserving AI
 - Developer tooling
 
-I use GitHub primarily for open-source work, technical experiments and exploring architectural ideas outside production environments.
+My production work stays at work. GitHub is where I build in the open and try out ideas.
