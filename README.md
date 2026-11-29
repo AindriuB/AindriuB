@@ -24,7 +24,7 @@ Underneath is a task lifecycle you define. A workflow file sets the states a tas
 
 - **[rig-hq](https://github.com/AindriuB/rig-hq)** pulls every developer's event log into one place. A relay ships the events to a Postgres-backed API that serves tasks, an org-wide feed and a live event stream, scoped to each caller's teams and secured with tokens or your OIDC provider. Tasks stay linked to the Jira or GitHub and GitLab issues your teams already plan in, so leads see agent work in the tools they use rather than in a parallel process.
 
-I run my own Claude Code and Kiro workflow kits on top of rig. They plan, fan out, review and record, and every push, PR and CI wait goes through rig. Agents get a short, structured answer instead of reading raw `git`, `gh` and CI output, and start each task from a `rig context` brief instead of rereading the ticket, the history and the diff. Measured across my own projects, that loop, together with the kits' session handoffs, cut the orchestrating agent's average context by about 40% and total token cost by around a quarter.
+I run my own Claude Code workflow kit on top of rig. It plans, fans out, reviews and records, and every push, PR and CI wait goes through rig. Agents get a short, structured answer instead of reading raw `git`, `gh` and CI output, and start each task from a `rig context` brief instead of rereading the ticket, the history and the diff. Measured across my own projects, that loop, together with the kit's session handoffs, cut the orchestrating agent's average context by about 40% and total token cost by around a quarter.
 
 **Stack:** Go · Git · GitHub / GitLab · Jira · Postgres · Claude Code
 
